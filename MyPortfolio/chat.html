@@ -1,0 +1,367 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>ClassVibe — Classroom Chat</title>
+
+  <style>
+    :root{
+      --bg:#f5f7fa; --card:#ffffff; --muted:#7b8794; --accent:#4a90e2; --accent-dark:#357abd;
+      --success:#28c76f; --glass: rgba(0,0,0,0.04); --radius:12px;
+    }
+    html,body{height:100%;}
+    body{
+      margin:0; font-family: Inter, "Segoe UI", Roboto, Arial, sans-serif;
+      background:var(--bg); color:#0f1724;
+    }
+
+    .page { display:flex; flex-direction:column; min-height:100vh; }
+
+    .topbar{
+      background:#fff; padding:12px 20px; display:flex; align-items:center; gap:20px;
+      border-bottom:1px solid rgba(15,23,36,0.04); box-shadow:0 1px 0 rgba(15,23,36,0.02);
+    }
+    .session-info{display:flex; gap:12px; align-items:center; font-size:14px; color:var(--muted);}
+    .session-name{font-weight:600; color:#0b1220;}
+    .status{display:inline-flex; gap:8px; align-items:center; padding:5px 10px; border-radius:999px;
+      background: rgba(76,175,80,0.08); color: var(--success); font-weight:600; font-size:12px;}
+
+    .right-actions{margin-left:auto; display:flex; gap:8px; align-items:center;}
+    .pill-btn{ background:#fff; border:1px solid rgba(15,23,36,0.06); padding:8px 12px; border-radius:8px; cursor:pointer; font-weight:600; color:#0b1220; }
+
+    .main{display:flex; gap:24px; padding:28px; flex:1; align-items:flex-start; box-sizing:border-box;}
+
+    .chat-column{flex:1; min-width:0;}
+
+    .card{ background:var(--card); border-radius:var(--radius); box-shadow:0 6px 18px rgba(12,24,36,0.06); padding:22px; }
+
+    .page-title{ display:flex; align-items:center; gap:14px; margin-bottom:16px; }
+    .icon{ width:54px; height:54px; border-radius:50%; display:inline-grid; place-items:center;
+      background: linear-gradient(180deg, rgba(74,144,226,0.12), rgba(74,144,226,0.06)); font-size:22px; }
+    .page-title h1{ margin:0; font-size:20px; }
+    .page-title .sub{ color:var(--muted); font-size:13px; margin-top:4px; }
+
+    .chat-card{ margin-top:14px; padding:18px; min-height:420px; display:flex; flex-direction:column; gap:12px; }
+    .chat-header{ display:flex; justify-content:space-between; align-items:center; margin-bottom:6px; }
+    .analytics-btn{ background:transparent; border:1px solid rgba(15,23,36,0.05); padding:8px 10px; border-radius:8px; font-size:13px; cursor:pointer; }
+
+    .messages{ background:transparent; flex:1; overflow:auto; padding-right:6px; min-height:260px; }
+
+    .message-row{ display:flex; gap:12px; margin:12px 0; align-items:flex-start; }
+    .avatar{ width:34px; height:34px; border-radius:50%; display:inline-grid; place-items:center; font-size:16px; background:var(--glass); flex-shrink:0; }
+    .message-content{ background:transparent; max-width:76%; }
+    .message-meta{ display:flex; gap:8px; align-items:center; margin-bottom:6px; }
+    .name{ font-weight:700; font-size:14px; }
+    .time{ color:var(--muted); font-size:12px; font-weight:600; }
+    .bubble{ padding:0; }
+    .bubble p{ margin:0; color:#16324f; font-size:14px; line-height:1.4; }
+    .text-bubble{ background: linear-gradient(180deg,#fff,#fbfdff); border:1px solid rgba(15,23,36,0.04); padding:12px 14px; border-radius:10px; display:inline-block; }
+
+    .composer{ display:flex; gap:10px; align-items:center; margin-top:12px; border-top:1px solid rgba(15,23,36,0.04); padding-top:12px; }
+    .left-icons{ display:flex; gap:8px; }
+    .tool-btn{ width:40px; height:40px; border-radius:8px; display:grid; place-items:center; background:transparent; border:1px solid rgba(15,23,36,0.05); cursor:pointer; }
+    .composer input{ flex:1; padding:12px 14px; border-radius:8px; border:1px solid rgba(15,23,36,0.06); font-size:14px; }
+    .send-btn{ width:44px; height:44px; border-radius:10px; display:grid; place-items:center; border:none; background:var(--accent); color:white; cursor:pointer; font-size:18px; }
+
+    .sidebar{ width:320px; display:flex; flex-direction:column; gap:18px; }
+    .panel{ background:var(--card); border-radius:var(--radius); padding:18px; box-shadow: 0 6px 18px rgba(12,24,36,0.04); }
+    .panel h4{ margin:0 0 12px 0; font-size:16px; }
+    .students-list{ display:flex; flex-direction:column; gap:12px; }
+    .student-row{ display:flex; gap:12px; align-items:center; }
+    .student-name{ font-weight:700; font-size:14px; }
+    .student-sub{ color:var(--muted); font-size:13px; }
+
+    .quick-actions .action-btn{ width:100%; display:flex; align-items:center; gap:10px; justify-content:flex-start; padding:12px; border-radius:10px; border:1px solid rgba(15,23,36,0.04); background:transparent; cursor:pointer; font-weight:600; color:#0b1220; margin-bottom:10px; }
+
+    footer.page-footer{ padding:18px 28px; font-size:13px; color:var(--muted); text-align:center; }
+
+    @media (max-width:980px){
+      .main{ flex-direction:column; padding:18px; } .sidebar{ width:100%; }
+    }
+  </style>
+</head>
+<body>
+  <div class="page">
+    <div class="topbar">
+      <div class="session-info">
+        <div class="session-name"><strong id="sessionNameDisplay"># Session: w7zutfgum3</strong></div>
+        <div style="color:var(--muted)"> | </div>
+        <div style="display:flex; align-items:center; gap:8px;">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" style="opacity:.9">
+            <circle cx="12" cy="12" r="10" stroke="#9aa7b6" stroke-width="1.2"></circle>
+            <path d="M12 6v6l4 2" stroke="#9aa7b6" stroke-width="1.2" stroke-linecap="round"/>
+          </svg>
+          <span style="font-weight:600; color:#162029;">00:00:00</span>
+        </div>
+        <div style="display:flex; align-items:center; gap:8px;">
+          <span class="status">● Live</span>
+        </div>
+      </div>
+
+      <div class="right-actions">
+        <button class="pill-btn">Manage (3)</button>
+        <button class="pill-btn">End Session</button>
+      </div>
+    </div>
+
+    <div class="main">
+      <div class="chat-column">
+        <div class="card page-title" style="text-align:left;">
+          <div class="icon">🎓</div>
+          <div style="flex:1; text-align:left;">
+            <h1 style="font-size:20px; margin:0;">Create Your Session</h1>
+            <div class="sub">Set up a new classroom session for your students</div>
+          </div>
+        </div>
+
+        <div class="card chat-card">
+          <div class="chat-header">
+            <h3>Classroom Chat</h3>
+            <button class="analytics-btn">Analytics</button>
+          </div>
+
+          <div id="messages" class="messages" aria-live="polite" role="log"></div>
+
+          <div class="composer" role="region" aria-label="Chat composer">
+            <div class="left-icons" title="Attachments">
+              <button class="tool-btn" id="attach-btn" title="Attach file" aria-label="Attach file">📎</button>
+              <button class="tool-btn" id="image-btn" title="Image" aria-label="Add image">🖼</button>
+              <button class="tool-btn" id="emoji-btn" title="Emoji" aria-label="Emoji">😊</button>
+            </div>
+
+            <input id="messageInput" placeholder="Send a message to all students..." aria-label="Message input" />
+            <button class="send-btn" id="sendBtn" title="Send message" aria-label="Send">✈</button>
+          </div>
+        </div>
+      </div>
+
+      <aside class="sidebar">
+        <div class="panel">
+          <h4>Students (<span id="studentsCount">0</span>)</h4>
+          <div class="students-list" id="studentsList"></div>
+        </div>
+
+        <div class="panel quick-actions">
+          <h4>Quick Actions</h4>
+
+          <div style="margin-bottom:10px;">
+            <label for="chatMode" style="display:block; font-weight:700; margin-bottom:8px;">Chat Mode</label>
+            <select id="chatMode" style="width:100%; padding:10px; border-radius:8px; border:1px solid rgba(0,0,0,0.06);">
+              <option value="group">Group Chat</option>
+              <option value="private">Private Chat (Student → Teacher only)</option>
+            </select>
+          </div>
+
+          <button class="action-btn" id="createPoll">📊 Create Poll</button>
+          <button class="action-btn" id="announcementBtn">💬 Send Announcement</button>
+          <button class="action-btn" id="breakoutBtn">👥 Breakout Rooms</button>
+        </div>
+      </aside>
+    </div>
+
+    <footer class="page-footer">© 2024 ClassVibe. Connecting classrooms worldwide.</footer>
+  </div>
+
+  <!-- Socket.IO client library will be served by server.js -->
+  <script src="/socket.io/socket.io.js"></script>
+  <script>
+    /* ==========================
+       Client script (Socket.IO)
+       ========================== */
+
+    // Helper: Read URL params (so you can open multiple windows with different names/roles)
+    const params = new URLSearchParams(location.search);
+    const sessionFromUrl = params.get('session') || 'w7zutfgum3';
+    const nameFromUrl = params.get('name') || '';
+    const roleFromUrl = params.get('role') || '';
+
+    // Ask user for name/role if not provided via URL
+    let displayName = nameFromUrl || prompt('Enter your display name', 'Teacher Sai') || 'Guest';
+    let role = (roleFromUrl || prompt('Your role (teacher / student)', 'teacher') || 'student').toLowerCase();
+    role = (role === 'teacher') ? 'teacher' : 'student';
+
+    // choose an avatar emoji based on role or url param
+    const avatarFromUrl = params.get('avatar');
+    const avatarDefault = role === 'teacher' ? '🧑‍🏫' : '👩‍🎓';
+    const avatar = avatarFromUrl || avatarDefault;
+
+    // display session name top-left
+    document.getElementById('sessionNameDisplay').textContent = '# Session: ' + sessionFromUrl;
+
+    // DOM refs
+    const studentsListEl = document.getElementById('studentsList');
+    const messagesEl = document.getElementById('messages');
+    const chatModeSelect = document.getElementById('chatMode');
+    const messageInput = document.getElementById('messageInput');
+    const sendBtn = document.getElementById('sendBtn');
+    const studentsCountEl = document.getElementById('studentsCount');
+
+    // Connect to Socket.IO server
+    const socket = io();
+
+    // On connect, emit joinClass with session and user details
+    socket.on('connect', () => {
+      socket.emit('joinClass', {
+        sessionId: sessionFromUrl,
+        name: displayName,
+        role: role,
+        avatar: avatar
+      });
+    });
+
+    // Receive dynamic user list from server
+    socket.on('userList', (userArray) => {
+      renderStudents(userArray);
+    });
+
+    // Receive chat messages from server
+    socket.on('chatMessage', (msg) => {
+      // msg: { sender: { id, name, role, avatar }, text, time }
+      appendMessage({
+        name: (msg.sender && msg.sender.name) || 'Unknown',
+        avatar: (msg.sender && msg.sender.avatar) || '👤',
+        text: msg.text,
+        time: msg.time || Date.now()
+      });
+    });
+
+    // Chat mode changed (server broadcasts)
+    socket.on('chatModeChanged', (mode) => {
+      chatModeSelect.value = mode;
+      toast(Chat mode changed to "${mode}");
+    });
+
+    // Send chat mode change (teacher only)
+    chatModeSelect.addEventListener('change', (e) => {
+      const mode = e.target.value;
+      // Only allow teacher to set mode locally; server should also validate
+      if(role !== 'teacher') {
+        toast('Only teacher can change chat mode.');
+        // reset to group if server hasn't set it
+        socket.emit('requestChatMode', { sessionId: sessionFromUrl });
+        return;
+      }
+      socket.emit('setChatMode', { sessionId: sessionFromUrl, mode });
+    });
+
+    // Send message to server
+    function sendMessage(){
+      const text = messageInput.value.trim();
+      if(!text) return;
+      // emit to server with session id
+      socket.emit('chatMessage', {
+        sessionId: sessionFromUrl,
+        text
+      });
+
+      // optimistic local render (mark as you)
+      appendMessage({
+        name: ${displayName} (you),
+        avatar: avatar,
+        text,
+        time: Date.now()
+      });
+
+      messageInput.value = '';
+      messageInput.focus();
+    }
+
+    sendBtn.addEventListener('click', sendMessage);
+    messageInput.addEventListener('keydown', (e)=> {
+      if(e.key === 'Enter' && !e.shiftKey){ e.preventDefault(); sendMessage(); }
+    });
+
+    // Render students list
+    function renderStudents(userArray){
+      studentsListEl.innerHTML = '';
+      studentsCountEl.textContent = userArray.length;
+      // sort teacher first
+      userArray.sort((a,b)=> (a.role === 'teacher' ? -1 : (b.role === 'teacher' ? 1 : (a.joinedAt||0) - (b.joinedAt||0))));
+      userArray.forEach(u => {
+        const row = document.createElement('div');
+        row.className = 'student-row';
+        row.dataset.sid = u.id;
+        const statusColor = (u.status === 'active' ? '#28c76f':'#9aa7b6');
+        row.innerHTML = `
+          <div class="avatar" title="${escapeHtml(u.name)}">${u.avatar || '👤'}</div>
+          <div style="flex:1">
+            <div class="student-name">
+              ${escapeHtml(u.name)}
+              ${u.role === 'teacher' ? '<span style="font-weight:600; font-size:12px; color:#357abd; margin-left:8px;">(Teacher)</span>' : ''}
+            </div>
+            <div class="student-sub" style="display:flex; align-items:center; gap:8px;">
+              <svg width="8" height="8" viewBox="0 0 8 8" style="margin-right:6px; vertical-align:middle;">
+                <circle cx="4" cy="4" r="4" fill="${statusColor}"></circle>
+              </svg>
+              <span style="font-size:12px; color:${statusColor}; text-transform:capitalize;">${escapeHtml(u.status || 'active')}</span>
+            </div>
+          </div>
+        `;
+        studentsListEl.appendChild(row);
+      });
+    }
+
+    // Append message
+    function appendMessage({name,avatar,text,time}){
+      const wrap = document.createElement('div');
+      wrap.className = 'message-row';
+      const timeStr = new Date(time).toLocaleTimeString([], {hour: '2-digit', minute:'2-digit'});
+      wrap.innerHTML = `
+        <div class="avatar">${avatar || '👤'}</div>
+        <div class="message-content">
+          <div class="message-meta">
+            <div class="name">${escapeHtml(name)}</div>
+            <div class="time">${timeStr}</div>
+          </div>
+          <div class="bubble">
+            <div class="text-bubble"><p>${escapeHtml(text)}</p></div>
+          </div>
+        </div>
+      `;
+      messagesEl.appendChild(wrap);
+      messagesEl.scrollTop = messagesEl.scrollHeight;
+    }
+
+    // Simple toast function
+    function toast(msg){
+      const el = document.createElement('div');
+      el.textContent = msg;
+      el.style.position = 'fixed';
+      el.style.right = '18px';
+      el.style.bottom = '18px';
+      el.style.background = 'rgba(12,24,36,0.9)';
+      el.style.color = '#fff';
+      el.style.padding = '10px 14px';
+      el.style.borderRadius = '8px';
+      el.style.boxShadow = '0 6px 18px rgba(0,0,0,0.2)';
+      document.body.appendChild(el);
+      setTimeout(()=> el.style.opacity = '0.0', 2200);
+      setTimeout(()=> el.remove(), 2600);
+    }
+
+    // Update presence on blur/focus (optional)
+    window.addEventListener('blur', ()=> {
+      socket.emit('updateStatus', 'idle');
+    });
+    window.addEventListener('focus', ()=> {
+      socket.emit('updateStatus', 'active');
+    });
+
+    // Minimal escape
+    function escapeHtml(s){ return String(s || '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
+
+    // quick actions stubs
+    document.getElementById('createPoll').addEventListener('click', ()=> alert('Create Poll UI not implemented yet.'));
+    document.getElementById('announcementBtn').addEventListener('click', ()=> {
+      if(role !== 'teacher'){ return toast('Only teacher can send announcements.'); }
+      const msg = prompt('Announcement text:');
+      if(msg) {
+        socket.emit('chatMessage', { sessionId: sessionFromUrl, text: 📣 Announcement: ${msg} });
+      }
+    });
+    document.getElementById('breakoutBtn').addEventListener('click', ()=> alert('Breakout rooms UI not implemented yet.'));
+
+  </script>
+</body>
+</html>
